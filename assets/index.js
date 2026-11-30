@@ -184,7 +184,8 @@ const structuresData = {
   'prc2-cyclophe': {
     name: 'PRC2 with cycloPhe (compact)',
     method: 'Cryo-EM coordinate model',
-    description: 'Viewer copy of the supplied mmCIF coordinates.',
+    description: 'The cyclo-Phe ligand is shown as green sticks in Cartoon view.',
+    ligandResidue: 'LIG',
     file: 'structures/PRC2_cycloPhe_compact_viewer.pdb',
     format: 'pdb'
   },
@@ -225,6 +226,21 @@ const structuresData = {
 
 let currentStyle = 'cartoon';
 let isSpinning = false;
+
+function applyStructureStyle(viewer, structure) {
+  if (currentStyle === 'cartoon') {
+    viewer.setStyle({}, { cartoon: { color: 'spectrum' } });
+    if (structure?.ligandResidue) {
+      viewer.addStyle({ resn: structure.ligandResidue, hetflag: true }, {
+        stick: { radius: 0.28, colorscheme: 'greenCarbon' }
+      });
+    }
+  } else if (currentStyle === 'sphere') {
+    viewer.setStyle({}, { sphere: {} });
+  } else {
+    viewer.setStyle({}, { stick: {} });
+  }
+}
 
 function initStructureViewer() {
   const viewerContainer = document.getElementById('viewer-viewport');
@@ -280,17 +296,16 @@ function initStructureViewer() {
       if (window.activeViewer) {
         if (currentStyle === 'cartoon') {
           currentStyle = 'sphere';
-          window.activeViewer.setStyle({}, { sphere: {} });
           styleBtn.textContent = 'Style: Sphere';
         } else if (currentStyle === 'sphere') {
           currentStyle = 'stick';
-          window.activeViewer.setStyle({}, { stick: {} });
           styleBtn.textContent = 'Style: Stick';
         } else {
           currentStyle = 'cartoon';
-          window.activeViewer.setStyle({}, { cartoon: { color: 'spectrum' } });
           styleBtn.textContent = 'Style: Cartoon';
         }
+        const activeStructure = document.querySelector('.structure-btn.active');
+        applyStructureStyle(window.activeViewer, structuresData[activeStructure?.dataset.pdb]);
         window.activeViewer.render();
       }
     });
@@ -357,14 +372,7 @@ function loadStructure(pdbId) {
       const loadMsg = container.querySelector('.loader-indicator');
       if (loadMsg) loadMsg.remove();
 
-      // Style representation
-      if (currentStyle === 'cartoon') {
-        viewer.setStyle({}, { cartoon: { color: 'spectrum' } });
-      } else if (currentStyle === 'sphere') {
-        viewer.setStyle({}, { sphere: {} });
-      } else {
-        viewer.setStyle({}, { stick: {} });
-      }
+      applyStructureStyle(viewer, structure);
 
       viewer.zoomTo();
       viewer.render();

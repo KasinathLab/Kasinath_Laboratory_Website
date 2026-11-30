@@ -126,7 +126,14 @@
             <h2 class="section-title">Latest Announcements</h2>
             
             <div class="news-carousel">
-              <div class="glass-card news-card active" id="news-dnmt1-preprint">
+              <div class="glass-card news-card active" id="news-mecp2-preprint">
+                <img src="/assets/piku_news_logo.webp" alt="" class="news-img">
+                <div class="news-date">September 2026</div>
+                <div class="news-headline">New preprint on MeCP2 and Rett syndrome</div>
+                <div class="news-excerpt">Liqi Yao and colleagues report cryo-EM structures of MeCP2 bound to nucleosomes and examine how Rett syndrome mutations affect those interactions. Read the <a href="https://doi.org/10.64898/2026.09.08.750195" target="_blank" rel="noopener">bioRxiv preprint</a>.</div>
+              </div>
+
+              <div class="glass-card news-card" id="news-dnmt1-preprint">
                 <img src="/assets/piku_news_logo.webp" alt="" class="news-img">
                 <div class="news-date">September 2026</div>
                 <div class="news-headline">New preprint on RNA binding to DNMT1</div>
@@ -422,7 +429,21 @@ We are particularly interested in the tug-of-war between RNA and the nucleosome 
 
       <div class="publications-list" id="publications-content">
         
-        <!-- September 2026 preprint -->
+        <!-- September 2026 preprints -->
+        <div class="glass-card publication-item" data-category="recent" id="pub-2026-biorxiv-mecp2">
+          <div class="pub-year">2026</div>
+          <div class="pub-details">
+            <h3 class="pub-title">Structures of MeCP2 bound to nucleosomes reveal distinct mechanisms of Rett syndrome mutations</h3>
+            <p class="pub-authors">Yao L., Valderrama-Hincapi&eacute; C., Song J., Kelly I. L., Chuong E. B., <strong>Kasinath V.</strong></p>
+            <p class="pub-journal">bioRxiv preprint. September 2026. doi:10.64898/2026.09.08.750195</p>
+            <div class="pub-links">
+              <a href="https://doi.org/10.64898/2026.09.08.750195" target="_blank" rel="noopener">bioRxiv</a>
+              <a href="https://pubmed.ncbi.nlm.nih.gov/42818733/" target="_blank" rel="noopener">PubMed</a>
+            </div>
+          </div>
+        </div>
+
+
         <div class="glass-card publication-item" data-category="recent" id="pub-2026-biorxiv-dnmt1">
           <div class="pub-year">2026</div>
           <div class="pub-details">
