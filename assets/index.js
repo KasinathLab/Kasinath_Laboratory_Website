@@ -18,52 +18,109 @@ document.addEventListener('DOMContentLoaded', () => {
    Tab Navigation
    ========================================================================= */
 function initTabs() {
-  const tabs = document.querySelectorAll('.nav-tab');
+  const tabs = Array.from(document.querySelectorAll('.nav-tab[data-target]'));
   const sections = document.querySelectorAll('.tab-section');
+
+  function activateTab(tab) {
+    const target = tab.dataset.target;
+    const leavingAnnouncements = document.getElementById('announcements')?.classList.contains('active');
+    tabs.forEach(item => item.classList.toggle('active', item === tab));
+    sections.forEach(section => section.classList.toggle('active', section.id === target));
+
+    const structures = document.getElementById('structures');
+    if (target === 'structures') {
+      if (window.activeViewer) {
+        window.activeViewer.resize();
+      } else {
+        loadViewerScripts(() => {
+          if (!structures.classList.contains('active') || window.activeViewer) return;
+          const activeBtn = document.querySelector('.structure-btn.active');
+          loadStructure(activeBtn?.dataset.pdb || '6WKR');
+        });
+      }
+    } else if (structures) {
+      unloadStructureViewer();
+    }
+
+    document.getElementById('main-nav')?.classList.remove('open');
+    document.getElementById('mobile-toggle')?.setAttribute('aria-expanded', 'false');
+    if (target === 'announcements') {
+      renderAnnouncements();
+    }
+    if (target === 'announcements' || leavingAnnouncements) {
+      const heading = document.getElementById(target)?.querySelector('h1, h2');
+      heading?.setAttribute('tabindex', '-1');
+      heading?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function activateHashTab() {
+    const target = window.location.hash.slice(1) || 'home';
+    const tab = tabs.find(item => item.dataset.target === target);
+    if (tab && !tab.classList.contains('active')) activateTab(tab);
+  }
 
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
-      const targetSection = tab.getAttribute('data-target');
-      if (!targetSection) return;
-
-      // Update active nav buttons
-      tabs.forEach(t => t.classList.remove('active'));
-      tab.classList.add('active');
-
-      // Toggle active sections
-      sections.forEach(sec => {
-        if (sec.id === targetSection) {
-          sec.classList.add('active');
-          
-          // Load 3Dmol viewer if entering solved structures tab and not loaded yet
-          if (targetSection === 'structures') {
-            if (!window.activeViewer) {
-              loadViewerScripts(() => {
-                if (!sec.classList.contains('active') || window.activeViewer) return;
-                const activeBtn = document.querySelector('.structure-btn.active');
-                const pdbId = activeBtn ? activeBtn.getAttribute('data-pdb') : '6WKR';
-                loadStructure(pdbId);
-              });
-            } else {
-              window.activeViewer.resize();
-            }
-          }
-        } else {
-          sec.classList.remove('active');
-          // Unload 3Dmol viewer when leaving solved structures tab to free WebGL resources
-          if (sec.id === 'structures') {
-            unloadStructureViewer();
-          }
-        }
-      });
-
-      // Close mobile menu on click
-      const mobileNav = document.getElementById('main-nav');
-      if (mobileNav) {
-        mobileNav.classList.remove('open');
+      const hash = tab.dataset.target === 'home' ? '' : '#' + tab.dataset.target;
+      if (window.location.hash !== hash) {
+        history.pushState(null, '', hash || window.location.pathname + window.location.search);
       }
+      activateTab(tab);
     });
   });
+  window.addEventListener('hashchange', activateHashTab);
+  activateHashTab();
+}
+
+function announcementDateKey(label) {
+  let dateKey = label.trim();
+  const namedDate = /^([A-Za-z]+)(?:\s+(\d{1,2}),?)?\s+(\d{4})$/.exec(dateKey);
+  if (namedDate) {
+    const [, monthName, day, year] = namedDate;
+    const months = [
+      'january', 'february', 'march', 'april', 'may', 'june',
+      'july', 'august', 'september', 'october', 'november', 'december'
+    ];
+    const index = months.indexOf(monthName.toLowerCase());
+    if (index === -1) return '';
+    dateKey = year + '-' + String(index + 1).padStart(2, '0');
+    if (day) dateKey += '-' + day.padStart(2, '0');
+  }
+  const isoDate = /^(\d{4})-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?$/.exec(dateKey);
+  if (!isoDate || isoDate[1] === '0000') return '';
+  const day = isoDate[3];
+  if (day && new Date(dateKey).getUTCDate() !== Number(day)) return '';
+  return dateKey;
+}
+
+function renderAnnouncements() {
+  const list = document.querySelector('.announcement-list');
+  if (!list) return;
+
+  const entries = Array.from(document.querySelectorAll('.news-carousel .news-card'), card => {
+    const dateLabel = card.querySelector('.news-date').textContent.trim();
+    return { card, dateLabel, dateKey: announcementDateKey(dateLabel) };
+  });
+  entries.sort((first, second) => second.dateKey.localeCompare(first.dateKey));
+
+  list.replaceChildren(...entries.map(({ card, dateLabel, dateKey }) => {
+    const item = document.createElement('li');
+    item.className = 'glass-card news-card';
+
+    const date = document.createElement(dateKey ? 'time' : 'div');
+    date.className = 'news-date';
+    date.textContent = dateLabel;
+    if (dateKey) date.dateTime = dateKey;
+
+    const headline = document.createElement('h3');
+    headline.className = 'news-headline';
+    headline.textContent = card.querySelector('.news-headline').textContent;
+
+    item.append(date, headline, card.querySelector('.news-excerpt').cloneNode(true));
+    return item;
+  }));
 }
 
 /* =========================================================================
@@ -75,7 +132,7 @@ function initMobileMenu() {
 
   if (toggleBtn && mobileNav) {
     toggleBtn.addEventListener('click', () => {
-      mobileNav.classList.toggle('open');
+      toggleBtn.setAttribute('aria-expanded', mobileNav.classList.toggle('open'));
     });
   }
 }
@@ -90,61 +147,133 @@ function initCanvasBackground() {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const points = Array.from({ length: 45 }, (_, index) => ({
+  const root = document.documentElement;
+  const structures = document.getElementById('structures');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const points = Array.from({ length: 45 }, () => ({
     x: Math.random(),
     y: Math.random(),
-    radius: Math.random() * 3 + 1.5,
-    useFirstColor: index % 2 === 0
+    velocityX: (Math.random() - 0.5) * 13.5,
+    velocityY: (Math.random() - 0.5) * 13.5,
+    radius: Math.random() * 3 + 1.5
   }));
-  let drawFrame = null;
+  const connectionDistance = 140;
+  const maxCanvasPixels = 1_000_000;
+  let width;
+  let height;
+  let count;
+  let frameInterval;
+  let lastFrame;
+  let timer;
+  let refreshFrame = null;
 
-  function drawBackground() {
-    drawFrame = null;
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
+  function resizeCanvas() {
+    width = Math.max(1, window.innerWidth);
+    height = Math.max(1, window.innerHeight);
+    count = width <= 768 ? 24 : points.length;
+    frameInterval = 1000 / (width <= 768 ? 12 : 15);
 
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    // Keep a fixed pixel budget even on high-resolution displays.
+    const scale = Math.min(1, Math.sqrt(maxCanvasPixels / (width * height)));
+    const pixelWidth = Math.max(1, Math.floor(width * scale));
+    const pixelHeight = Math.max(1, Math.floor(height * scale));
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+    ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+  }
+
+  function drawBackground(elapsedSeconds) {
+    ctx.clearRect(0, 0, width, height);
+    const dark = root.dataset.theme === 'dark';
     const firstColor = dark ? 'rgba(212, 175, 55, 0.55)' : 'rgba(138, 109, 59, 0.4)';
     const secondColor = dark ? 'rgba(255, 242, 178, 0.4)' : 'rgba(15, 23, 42, 0.35)';
     const lineColor = dark ? '212, 175, 55' : '138, 109, 59';
-    const count = width <= 768 ? 24 : points.length;
-    const connectionDistance = 140;
+
+    for (let i = 0; i < count; i++) {
+      const point = points[i];
+      point.x += point.velocityX * elapsedSeconds / width;
+      point.y += point.velocityY * elapsedSeconds / height;
+      if (point.x < 0 || point.x > 1) {
+        point.x = Math.min(1, Math.max(0, point.x));
+        point.velocityX *= -1;
+      }
+      if (point.y < 0 || point.y > 1) {
+        point.y = Math.min(1, Math.max(0, point.y));
+        point.velocityY *= -1;
+      }
+      point.screenX = point.x * width;
+      point.screenY = point.y * height;
+    }
 
     ctx.lineWidth = 0.8;
     for (let i = 0; i < count; i++) {
       const point = points[i];
-      const x = point.x * width;
-      const y = point.y * height;
       for (let j = i + 1; j < count; j++) {
-        const otherX = points[j].x * width;
-        const otherY = points[j].y * height;
-        const distance = Math.hypot(x - otherX, y - otherY);
-        if (distance >= connectionDistance) continue;
+        const other = points[j];
+        const dx = point.screenX - other.screenX;
+        const dy = point.screenY - other.screenY;
+        const distanceSquared = dx * dx + dy * dy;
+        if (distanceSquared >= connectionDistance * connectionDistance) continue;
+        const opacity = (1 - Math.sqrt(distanceSquared) / connectionDistance) * 0.12;
         ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(otherX, otherY);
-        ctx.strokeStyle = 'rgba(' + lineColor + ', ' + ((1 - distance / connectionDistance) * 0.12) + ')';
+        ctx.moveTo(point.screenX, point.screenY);
+        ctx.lineTo(other.screenX, other.screenY);
+        ctx.strokeStyle = 'rgba(' + lineColor + ', ' + opacity + ')';
         ctx.stroke();
       }
+    }
 
+    for (let offset = 0; offset < 2; offset++) {
       ctx.beginPath();
-      ctx.arc(x, y, point.radius, 0, Math.PI * 2);
-      ctx.fillStyle = point.useFirstColor ? firstColor : secondColor;
+      for (let i = offset; i < count; i += 2) {
+        const point = points[i];
+        ctx.moveTo(point.screenX + point.radius, point.screenY);
+        ctx.arc(point.screenX, point.screenY, point.radius, 0, Math.PI * 2);
+      }
+      ctx.fillStyle = offset === 0 ? firstColor : secondColor;
       ctx.fill();
     }
   }
 
-  function scheduleDraw() {
-    if (drawFrame === null) drawFrame = requestAnimationFrame(drawBackground);
+  function canAnimate() {
+    return !document.hidden && !reducedMotion.matches && !structures?.classList.contains('active');
   }
-  window.addEventListener('resize', scheduleDraw);
-  new MutationObserver(scheduleDraw).observe(document.documentElement, {
+
+  function animate() {
+    if (!canAnimate()) return;
+    const now = performance.now();
+    drawBackground(Math.min(now - lastFrame, 2 * frameInterval) / 1000);
+    lastFrame = now;
+    timer = setTimeout(animate, frameInterval);
+  }
+
+  function refreshBackground() {
+    clearTimeout(timer);
+    if (refreshFrame !== null) cancelAnimationFrame(refreshFrame);
+    refreshFrame = null;
+    if (document.hidden) return;
+
+    refreshFrame = requestAnimationFrame(() => {
+      refreshFrame = null;
+      resizeCanvas();
+      drawBackground(0);
+      if (canAnimate()) {
+        lastFrame = performance.now();
+        timer = setTimeout(animate, frameInterval);
+      }
+    });
+  }
+
+  window.addEventListener('resize', refreshBackground);
+  document.addEventListener('visibilitychange', refreshBackground);
+  reducedMotion.addEventListener('change', refreshBackground);
+  const observer = new MutationObserver(refreshBackground);
+  observer.observe(root, {
     attributes: true,
     attributeFilter: ['data-theme']
   });
-  scheduleDraw();
+  if (structures) observer.observe(structures, { attributes: true, attributeFilter: ['class'] });
+  refreshBackground();
 }
 
 /* =========================================================================
@@ -565,13 +694,89 @@ function rotateWhenVisible(element, advance, delay) {
     }
   }
 
-  new IntersectionObserver(([entry]) => {
+  const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     reset();
-  }).observe(element);
+  });
+  observer.observe(element);
   document.addEventListener('visibilitychange', reset);
   reducedMotion.addEventListener('change', reset);
-  return reset;
+  return {
+    reset,
+    stop() {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', reset);
+      reducedMotion.removeEventListener('change', reset);
+      clearInterval(timer);
+    }
+  };
+}
+
+let stopNewsRotation;
+
+function initNewsCarousel() {
+  stopNewsRotation?.();
+  stopNewsRotation = undefined;
+  const newsCarousel = document.querySelector('.news-carousel');
+  const newsCards = Array.from(newsCarousel?.querySelectorAll('.news-card') ?? []);
+  const newsDotsContainer = document.querySelector('.news-dots');
+  if (!newsCarousel || !newsDotsContainer) return;
+  const slideStatus = document.querySelector('.news-carousel-status');
+  if (slideStatus) slideStatus.textContent = '';
+  const arrows = newsCarousel.querySelectorAll('.carousel-control');
+  arrows.forEach(arrow => {
+    arrow.hidden = newsCards.length < 2;
+    arrow.onclick = null;
+  });
+  newsDotsContainer.replaceChildren();
+  if (!newsCards.length) return;
+
+  let currentIndex = Math.max(0, newsCards.findIndex(card => card.classList.contains('active')));
+  const dots = newsCards.map((card, index) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'carousel-dot';
+    dot.setAttribute('aria-label', card.querySelector('.news-headline').textContent.trim());
+    dot.addEventListener('click', () => selectSlide(index));
+    return dot;
+  });
+  newsDotsContainer.append(...dots);
+
+  function showSlide(index) {
+    currentIndex = index;
+    newsCards.forEach((card, position) => {
+      const active = position === index;
+      card.classList.toggle('active', active);
+      card.inert = !active;
+      dots[position].classList.toggle('active', active);
+      dots[position].setAttribute('aria-current', String(active));
+    });
+  }
+
+  showSlide(currentIndex);
+  const rotation = newsCards.length > 1 ? rotateWhenVisible(newsCarousel, () => {
+    if (!newsCarousel.parentElement.contains(document.activeElement)) {
+      showSlide((currentIndex + 1) % newsCards.length);
+    }
+  }, 6000) : null;
+  stopNewsRotation = rotation?.stop;
+
+  function selectSlide(index) {
+    const nextIndex = (index + newsCards.length) % newsCards.length;
+    if (nextIndex !== currentIndex) {
+      showSlide(nextIndex);
+      if (slideStatus) {
+        const title = dots[nextIndex].getAttribute('aria-label');
+        slideStatus.textContent = `${nextIndex + 1} of ${newsCards.length}. ${title}`;
+      }
+    }
+    rotation?.reset();
+  }
+
+  arrows.forEach(arrow => {
+    const step = arrow.classList.contains('prev') ? -1 : 1;
+    arrow.onclick = () => selectSlide(currentIndex + step);
+  });
 }
 
 function initCarousels() {
@@ -586,46 +791,7 @@ function initCarousels() {
     }, 5000); // 5 seconds per slide
   }
 
-  // News Carousel Setup
-  const newsCarousel = document.querySelector('.news-carousel');
-  const newsCards = document.querySelectorAll('.news-carousel .news-card');
-  const newsDotsContainer = document.querySelector('.news-dots');
-  
-  if (newsCarousel && newsCards.length > 0 && newsDotsContainer) {
-    let currentNewsIndex = 0;
-    
-    // Create dots
-    newsCards.forEach((card, index) => {
-      const dot = document.createElement('div');
-      dot.className = 'carousel-dot';
-      if (index === 0) dot.classList.add('active');
-      dot.addEventListener('click', () => {
-        goToNewsSlide(index);
-        // Reset interval on manual click
-        resetNewsRotation();
-      });
-      newsDotsContainer.appendChild(dot);
-    });
-
-    const dots = document.querySelectorAll('.news-dots .carousel-dot');
-
-    function goToNewsSlide(index) {
-      newsCards[currentNewsIndex].classList.remove('active');
-      dots[currentNewsIndex].classList.remove('active');
-      
-      currentNewsIndex = index;
-      
-      newsCards[currentNewsIndex].classList.add('active');
-      dots[currentNewsIndex].classList.add('active');
-    }
-
-    function nextNewsSlide() {
-      const nextIndex = (currentNewsIndex + 1) % newsCards.length;
-      goToNewsSlide(nextIndex);
-    }
-
-    const resetNewsRotation = rotateWhenVisible(newsCarousel, nextNewsSlide, 6000);
-  }
+  initNewsCarousel();
 
   // Lab Gallery Carousels (Lab Photos, Shenanigans, Life Outside)
   const galleryCarousels = document.querySelectorAll('.carousel-container');

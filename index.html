@@ -59,6 +59,7 @@
     <div class="header-actions">
       <nav class="nav-tabs" id="main-nav">
         <button class="nav-tab active" data-target="home" id="tab-btn-home">Home</button>
+        <button class="nav-tab" data-target="announcements" id="tab-btn-announcements">Announcements</button>
         <button class="nav-tab" data-target="research" id="tab-btn-research">Research</button>
         <button class="nav-tab" data-target="structures" id="tab-btn-structures">Structures</button>
         <button class="nav-tab" data-target="publications" id="tab-btn-publications">Publications</button>
@@ -124,7 +125,14 @@
             <h2 class="section-title">Latest Announcements</h2>
             
             <div class="news-carousel">
-              <div class="glass-card news-card active" id="news-mecp2-preprint">
+              <div class="glass-card news-card active" id="news-uconn-health-seminar">
+                <img src="assets/piku_news_logo.webp" alt="" class="news-img">
+                <div class="news-date">December 2, 2026</div>
+                <div class="news-headline">Student-invited seminar at UConn Health</div>
+                <div class="news-excerpt">Vignesh gave a seminar at UConn Health as a student-invited speaker on DNMT1, PRC2, and AI-guided drug discovery.</div>
+              </div>
+
+              <div class="glass-card news-card" id="news-mecp2-preprint">
                 <img src="assets/piku_news_logo.webp" alt="" class="news-img">
                 <div class="news-date">September 2026</div>
                 <div class="news-headline">New preprint on MeCP2 and Rett syndrome</div>
@@ -156,7 +164,7 @@
                 <img src="assets/piku_news_logo.webp" alt="SIR heterochromatin" class="news-img">
                 <div class="news-date">July 2026</div>
                 <div class="news-headline">SIR heterochromatin study published in Cell Reports</div>
-                <div class="news-excerpt">Our collaborative study "Physical interactions within the SIR heterochromatin complex potentiate inter-subunit communication and gene repression" was published in Cell Reports. Read details under our <a href="#publications" onclick="document.querySelector('[data-target=publications]').click();">Publications</a> tab.</div>
+                <div class="news-excerpt">Our collaborative study "Physical interactions within the SIR heterochromatin complex potentiate inter-subunit communication and gene repression" was published in Cell Reports. Read details under our <a href="#publications" onclick="document.querySelector('[data-target=publications]').click(); return false;">Publications</a> tab.</div>
               </div>
 
               <div class="glass-card news-card" id="news-miso-preprint">
@@ -170,11 +178,15 @@
                 <img src="assets/piku_news_logo.webp" alt="Welcome George and Eric" class="news-img">
                 <div class="news-date">June 2026</div>
                 <div class="news-headline">Welcome Graduate Students George and Eric!</div>
-                <div class="news-excerpt">We are excited to welcome George Stephenson (CS PhD student &amp; IQ Biology Fellow) and Eric Lian (Biochemistry Graduate Student) to the Kasinath Lab! Meet them in our <a href="#team" onclick="document.querySelector('[data-target=team]').click();">Team</a> tab.</div>
+                <div class="news-excerpt">We are excited to welcome George Stephenson (CS PhD student &amp; IQ Biology Fellow) and Eric Lian (Biochemistry Graduate Student) to the Kasinath Lab! Meet them in our <a href="#team" onclick="document.querySelector('[data-target=team]').click(); return false;">Team</a> tab.</div>
               </div>
+              <button type="button" class="carousel-control prev" aria-label="Previous announcement" hidden></button>
+              <button type="button" class="carousel-control next" aria-label="Next announcement" hidden></button>
             </div>
+            <span class="news-carousel-status" role="status" aria-atomic="true"></span>
             <!-- Dots for news carousel -->
             <div class="carousel-dots news-dots"></div>
+            <a href="#announcements" class="btn btn-secondary announcements-link">View all announcements</a>
           </div>
         </div>
       </div>
@@ -214,6 +226,11 @@
           </p>
         </div>
       </div>
+    </section>
+
+    <section class="tab-section" id="announcements" aria-labelledby="announcements-title">
+      <h2 class="section-title" id="announcements-title" tabindex="-1">Announcements</h2>
+      <ul class="announcement-list"></ul>
     </section>
 
     <!-- ==========================================

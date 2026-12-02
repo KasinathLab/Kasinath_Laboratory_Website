@@ -754,7 +754,7 @@
         <input type="hidden" id="cms-news-edit-id">
         <div class="cms-field">
           <label>Date (e.g. June 2025)</label>
-          <input type="text" id="cms-news-date" class="cms-input">
+          <input type="text" id="cms-news-date" class="cms-input" placeholder="Month Day, Year or Month Year">
         </div>
         <div class="cms-field">
           <label>Headline Title</label>
@@ -838,7 +838,9 @@
     // 2. Add Announcement trigger
     document.getElementById("cms-news-add-btn").addEventListener("click", () => {
       document.getElementById("cms-news-edit-id").value = "-1"; // indicates new
-      document.getElementById("cms-news-date").value = "New Date 2026";
+      document.getElementById("cms-news-date").value = new Date().toLocaleDateString("en-US", {
+        year: "numeric", month: "long", day: "numeric"
+      });
       document.getElementById("cms-news-headline").value = "New Announcement Title";
       document.getElementById("cms-news-excerpt").value = "Write new details here...";
       document.getElementById("cms-news-img").value = "assets/news_students.png";
@@ -851,7 +853,10 @@
     // 3. Save Announcement
     document.getElementById("cms-news-save-btn").addEventListener("click", () => {
       const idx = parseInt(document.getElementById("cms-news-edit-id").value, 10);
-      const dateVal = document.getElementById("cms-news-date").value;
+      const dateInput = document.getElementById("cms-news-date");
+      const dateVal = dateInput.value.trim();
+      dateInput.setCustomValidity(announcementDateKey(dateVal) ? "" : "Enter a valid date, such as December 2, 2026 or December 2026.");
+      if (!dateInput.reportValidity()) return;
       const headlineVal = document.getElementById("cms-news-headline").value;
       const excerptVal = document.getElementById("cms-news-excerpt").value;
       const imgVal = document.getElementById("cms-news-img").value;
@@ -885,7 +890,8 @@
         if (card) {
           if (card.querySelector(".news-date")) card.querySelector(".news-date").textContent = dateVal;
           if (card.querySelector(".news-headline")) card.querySelector(".news-headline").textContent = headlineVal;
-          if (card.querySelector(".news-excerpt")) card.querySelector(".news-excerpt").textContent = excerptVal;
+          const excerpt = card.querySelector(".news-excerpt");
+          if (excerpt && excerpt.textContent.trim() !== excerptVal.trim()) excerpt.textContent = excerptVal;
           const imgEl = card.querySelector("img");
           if (imgEl) {
             imgEl.setAttribute("src", imgVal);
@@ -899,6 +905,9 @@
       formPane.style.display = "none";
       refreshNewsList();
       saveToSession();
+    });
+    document.getElementById("cms-news-date").addEventListener("input", (event) => {
+      event.target.setCustomValidity("");
     });
 
     // Cancel / Close Form
@@ -965,27 +974,12 @@
     const liveCarousel = document.querySelector(".news-carousel");
     if (!liveCarousel) return;
 
-    // Clone parent section containing news-carousel to strip previous interval & event listeners
-    const parentSection = liveCarousel.closest(".news-section");
-    const refTitle = parentSection.querySelector(".section-title");
-
-    // Rebuild track html in virtual
-    const virtCarouselHTML = cmsVirtualDoc.querySelector(".news-carousel").outerHTML;
-    
-    // Replace carousel track DOM
-    liveCarousel.outerHTML = virtCarouselHTML;
-
-    // Re-initialize carousel trigger on the page
-    if (typeof window.initCarousels === "function") {
-      // Re-trigger global carousel binder by cloning to clear intervals
-      const clonedParent = parentSection.cloneNode(true);
-      parentSection.parentNode.replaceChild(clonedParent, parentSection);
-      
-      // Let it bind fresh listeners
-      setTimeout(() => {
-        window.initCarousels();
-      }, 50);
+    liveCarousel.outerHTML = cmsVirtualDoc.querySelector(".news-carousel").outerHTML;
+    initNewsCarousel();
+    if (document.getElementById("announcements")?.classList.contains("active")) {
+      renderAnnouncements();
     }
+
   }
 
   // ==========================================
