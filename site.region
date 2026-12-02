@@ -34,7 +34,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap">
 
   <!-- CSS Stylesheets -->
-  <link rel="stylesheet" href="/assets/index.css">
+  <link rel="stylesheet" href="/assets/index.css?v=20261202-1">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   {squarespace-headers}
 </head>
@@ -1440,7 +1440,7 @@ At the Kasinath Lab, Ved conducted research benchmarking Large Language Models f
   </div>
 
   <!-- JavaScript Files -->
-  <script src="/assets/index.js"></script>
+  <script src="/assets/index.js?v=20261202-1"></script>
 
 
 
