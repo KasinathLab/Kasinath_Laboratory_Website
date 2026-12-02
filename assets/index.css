@@ -1689,6 +1689,40 @@ footer.main-footer {
   margin-bottom: 15px;
 }
 
+.news-carousel .carousel-control {
+  top: 100px; /* Centered over the 160px image inside the 20px card padding. */
+  background: rgba(15, 23, 42, 0.68);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+
+.news-carousel .carousel-control:not([hidden]) {
+  display: flex;
+}
+
+.news-carousel .carousel-control[hidden] {
+  display: none;
+}
+
+.news-carousel .carousel-control.prev {
+  left: 28px;
+}
+
+.news-carousel .carousel-control.next {
+  right: 28px;
+}
+
+.news-carousel .carousel-control:hover,
+.news-carousel .carousel-control:focus-visible {
+  background: rgba(15, 23, 42, 0.92);
+  border-color: #fff;
+}
+
+.news-carousel .carousel-control:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
 .carousel-dots {
   display: flex;
   justify-content: center;

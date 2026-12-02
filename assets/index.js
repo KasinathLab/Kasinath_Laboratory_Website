@@ -649,6 +649,11 @@ function initNewsCarousel() {
   const newsCards = Array.from(newsCarousel?.querySelectorAll('.news-card') ?? []);
   const newsDotsContainer = document.querySelector('.news-dots');
   if (!newsCarousel || !newsDotsContainer) return;
+  const arrows = newsCarousel.querySelectorAll('.carousel-control');
+  arrows.forEach(arrow => {
+    arrow.hidden = newsCards.length < 2;
+    arrow.onclick = null;
+  });
   newsDotsContainer.replaceChildren();
   if (!newsCards.length) return;
 
@@ -658,10 +663,7 @@ function initNewsCarousel() {
     dot.type = 'button';
     dot.className = 'carousel-dot';
     dot.setAttribute('aria-label', card.querySelector('.news-headline').textContent.trim());
-    dot.addEventListener('click', () => {
-      showSlide(index);
-      rotation?.reset();
-    });
+    dot.addEventListener('click', () => selectSlide(index));
     return dot;
   });
   newsDotsContainer.append(...dots);
@@ -684,6 +686,16 @@ function initNewsCarousel() {
     }
   }, 6000) : null;
   stopNewsRotation = rotation?.stop;
+
+  function selectSlide(index) {
+    showSlide((index + newsCards.length) % newsCards.length);
+    rotation?.reset();
+  }
+
+  arrows.forEach(arrow => {
+    const step = arrow.classList.contains('prev') ? -1 : 1;
+    arrow.onclick = () => selectSlide(currentIndex + step);
+  });
 }
 
 function initCarousels() {
