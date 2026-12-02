@@ -1723,6 +1723,27 @@ footer.main-footer {
   outline-offset: 2px;
 }
 
+.news-carousel .carousel-control::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: translateX(-2px) rotate(45deg);
+}
+
+.news-carousel .carousel-control.prev::before {
+  transform: translateX(2px) rotate(-135deg);
+}
+
+.news-carousel-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .carousel-dots {
   display: flex;
   justify-content: center;
