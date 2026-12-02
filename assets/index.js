@@ -18,52 +18,97 @@ document.addEventListener('DOMContentLoaded', () => {
    Tab Navigation
    ========================================================================= */
 function initTabs() {
-  const tabs = document.querySelectorAll('.nav-tab');
+  const tabs = Array.from(document.querySelectorAll('.nav-tab[data-target]'));
   const sections = document.querySelectorAll('.tab-section');
+
+  function activateTab(tab) {
+    const target = tab.dataset.target;
+    tabs.forEach(item => item.classList.toggle('active', item === tab));
+    sections.forEach(section => section.classList.toggle('active', section.id === target));
+
+    const structures = document.getElementById('structures');
+    if (target === 'structures') {
+      if (window.activeViewer) {
+        window.activeViewer.resize();
+      } else {
+        loadViewerScripts(() => {
+          if (!structures.classList.contains('active') || window.activeViewer) return;
+          const activeBtn = document.querySelector('.structure-btn.active');
+          loadStructure(activeBtn?.dataset.pdb || '6WKR');
+        });
+      }
+    } else if (structures) {
+      unloadStructureViewer();
+    }
+
+    document.getElementById('main-nav')?.classList.remove('open');
+    if (target === 'announcements') {
+      renderAnnouncements();
+      document.getElementById('announcements-title').focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function activateHashTab() {
+    const target = window.location.hash.slice(1) || 'home';
+    const tab = tabs.find(item => item.dataset.target === target);
+    if (tab && !tab.classList.contains('active')) activateTab(tab);
+  }
 
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
-      const targetSection = tab.getAttribute('data-target');
-      if (!targetSection) return;
-
-      // Update active nav buttons
-      tabs.forEach(t => t.classList.remove('active'));
-      tab.classList.add('active');
-
-      // Toggle active sections
-      sections.forEach(sec => {
-        if (sec.id === targetSection) {
-          sec.classList.add('active');
-          
-          // Load 3Dmol viewer if entering solved structures tab and not loaded yet
-          if (targetSection === 'structures') {
-            if (!window.activeViewer) {
-              loadViewerScripts(() => {
-                if (!sec.classList.contains('active') || window.activeViewer) return;
-                const activeBtn = document.querySelector('.structure-btn.active');
-                const pdbId = activeBtn ? activeBtn.getAttribute('data-pdb') : '6WKR';
-                loadStructure(pdbId);
-              });
-            } else {
-              window.activeViewer.resize();
-            }
-          }
-        } else {
-          sec.classList.remove('active');
-          // Unload 3Dmol viewer when leaving solved structures tab to free WebGL resources
-          if (sec.id === 'structures') {
-            unloadStructureViewer();
-          }
-        }
-      });
-
-      // Close mobile menu on click
-      const mobileNav = document.getElementById('main-nav');
-      if (mobileNav) {
-        mobileNav.classList.remove('open');
+      const hash = tab.dataset.target === 'home' ? '' : '#' + tab.dataset.target;
+      if (window.location.hash !== '#admin' && window.location.hash !== hash) {
+        history.pushState(null, '', hash || window.location.pathname + window.location.search);
       }
+      activateTab(tab);
     });
   });
+  window.addEventListener('hashchange', activateHashTab);
+  activateHashTab();
+}
+
+function announcementDateKey(label) {
+  if (/^\d{4}-\d{2}(?:-\d{2})?$/.test(label)) return label;
+  const match = /^([A-Za-z]+)(?:\s+(\d{1,2}),?)?\s+(\d{4})$/.exec(label);
+  if (!match) return '';
+
+  const months = [
+    'january', 'february', 'march', 'april', 'may', 'june',
+    'july', 'august', 'september', 'october', 'november', 'december'
+  ];
+  const month = months.indexOf(match[1].toLowerCase()) + 1;
+  if (!month) return '';
+  const yearMonth = match[3] + '-' + String(month).padStart(2, '0');
+  return match[2] ? yearMonth + '-' + match[2].padStart(2, '0') : yearMonth;
+}
+
+function renderAnnouncements() {
+  const list = document.querySelector('.announcement-list');
+  if (!list) return;
+
+  const entries = Array.from(document.querySelectorAll('.news-carousel .news-card'), card => {
+    const dateLabel = card.querySelector('.news-date').textContent.trim();
+    return { card, dateLabel, dateKey: announcementDateKey(dateLabel) };
+  });
+  entries.sort((first, second) => second.dateKey.localeCompare(first.dateKey));
+
+  list.replaceChildren(...entries.map(({ card, dateLabel, dateKey }) => {
+    const item = document.createElement('li');
+    item.className = 'glass-card news-card';
+
+    const date = document.createElement(dateKey ? 'time' : 'div');
+    date.className = 'news-date';
+    date.textContent = dateLabel;
+    if (dateKey) date.dateTime = dateKey;
+
+    const headline = document.createElement('h3');
+    headline.className = 'news-headline';
+    headline.textContent = card.querySelector('.news-headline').textContent;
+
+    item.append(date, headline, card.querySelector('.news-excerpt').cloneNode(true));
+    return item;
+  }));
 }
 
 /* =========================================================================

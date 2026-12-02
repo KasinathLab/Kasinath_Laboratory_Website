@@ -754,7 +754,7 @@
         <input type="hidden" id="cms-news-edit-id">
         <div class="cms-field">
           <label>Date (e.g. June 2025)</label>
-          <input type="text" id="cms-news-date" class="cms-input">
+          <input type="text" id="cms-news-date" class="cms-input" placeholder="Month Day, Year or Month Year">
         </div>
         <div class="cms-field">
           <label>Headline Title</label>
@@ -838,7 +838,9 @@
     // 2. Add Announcement trigger
     document.getElementById("cms-news-add-btn").addEventListener("click", () => {
       document.getElementById("cms-news-edit-id").value = "-1"; // indicates new
-      document.getElementById("cms-news-date").value = "New Date 2026";
+      document.getElementById("cms-news-date").value = new Date().toLocaleDateString("en-US", {
+        year: "numeric", month: "long", day: "numeric"
+      });
       document.getElementById("cms-news-headline").value = "New Announcement Title";
       document.getElementById("cms-news-excerpt").value = "Write new details here...";
       document.getElementById("cms-news-img").value = "assets/news_students.png";
@@ -974,6 +976,9 @@
     
     // Replace carousel track DOM
     liveCarousel.outerHTML = virtCarouselHTML;
+    if (document.getElementById("announcements")?.classList.contains("active")) {
+      renderAnnouncements();
+    }
 
     // Re-initialize carousel trigger on the page
     if (typeof window.initCarousels === "function") {
