@@ -23,6 +23,7 @@ function initTabs() {
 
   function activateTab(tab) {
     const target = tab.dataset.target;
+    const leavingAnnouncements = document.getElementById('announcements')?.classList.contains('active');
     tabs.forEach(item => item.classList.toggle('active', item === tab));
     sections.forEach(section => section.classList.toggle('active', section.id === target));
 
@@ -42,9 +43,14 @@ function initTabs() {
     }
 
     document.getElementById('main-nav')?.classList.remove('open');
+    document.getElementById('mobile-toggle')?.setAttribute('aria-expanded', 'false');
     if (target === 'announcements') {
       renderAnnouncements();
-      document.getElementById('announcements-title').focus({ preventScroll: true });
+    }
+    if (target === 'announcements' || leavingAnnouncements) {
+      const heading = document.getElementById(target)?.querySelector('h1, h2');
+      heading?.setAttribute('tabindex', '-1');
+      heading?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
   }
@@ -58,7 +64,7 @@ function initTabs() {
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
       const hash = tab.dataset.target === 'home' ? '' : '#' + tab.dataset.target;
-      if (window.location.hash !== '#admin' && window.location.hash !== hash) {
+      if (window.location.hash !== hash) {
         history.pushState(null, '', hash || window.location.pathname + window.location.search);
       }
       activateTab(tab);
@@ -69,18 +75,24 @@ function initTabs() {
 }
 
 function announcementDateKey(label) {
-  if (/^\d{4}-\d{2}(?:-\d{2})?$/.test(label)) return label;
-  const match = /^([A-Za-z]+)(?:\s+(\d{1,2}),?)?\s+(\d{4})$/.exec(label);
-  if (!match) return '';
-
-  const months = [
-    'january', 'february', 'march', 'april', 'may', 'june',
-    'july', 'august', 'september', 'october', 'november', 'december'
-  ];
-  const month = months.indexOf(match[1].toLowerCase()) + 1;
-  if (!month) return '';
-  const yearMonth = match[3] + '-' + String(month).padStart(2, '0');
-  return match[2] ? yearMonth + '-' + match[2].padStart(2, '0') : yearMonth;
+  let dateKey = label.trim();
+  const namedDate = /^([A-Za-z]+)(?:\s+(\d{1,2}),?)?\s+(\d{4})$/.exec(dateKey);
+  if (namedDate) {
+    const [, monthName, day, year] = namedDate;
+    const months = [
+      'january', 'february', 'march', 'april', 'may', 'june',
+      'july', 'august', 'september', 'october', 'november', 'december'
+    ];
+    const index = months.indexOf(monthName.toLowerCase());
+    if (index === -1) return '';
+    dateKey = year + '-' + String(index + 1).padStart(2, '0');
+    if (day) dateKey += '-' + day.padStart(2, '0');
+  }
+  const isoDate = /^(\d{4})-(0[1-9]|1[0-2])(?:-(0[1-9]|[12]\d|3[01]))?$/.exec(dateKey);
+  if (!isoDate || isoDate[1] === '0000') return '';
+  const day = isoDate[3];
+  if (day && new Date(dateKey).getUTCDate() !== Number(day)) return '';
+  return dateKey;
 }
 
 function renderAnnouncements() {
@@ -120,7 +132,7 @@ function initMobileMenu() {
 
   if (toggleBtn && mobileNav) {
     toggleBtn.addEventListener('click', () => {
-      mobileNav.classList.toggle('open');
+      toggleBtn.setAttribute('aria-expanded', mobileNav.classList.toggle('open'));
     });
   }
 }
@@ -610,13 +622,68 @@ function rotateWhenVisible(element, advance, delay) {
     }
   }
 
-  new IntersectionObserver(([entry]) => {
+  const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     reset();
-  }).observe(element);
+  });
+  observer.observe(element);
   document.addEventListener('visibilitychange', reset);
   reducedMotion.addEventListener('change', reset);
-  return reset;
+  return {
+    reset,
+    stop() {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', reset);
+      reducedMotion.removeEventListener('change', reset);
+      clearInterval(timer);
+    }
+  };
+}
+
+let stopNewsRotation;
+
+function initNewsCarousel() {
+  stopNewsRotation?.();
+  stopNewsRotation = undefined;
+  const newsCarousel = document.querySelector('.news-carousel');
+  const newsCards = Array.from(newsCarousel?.querySelectorAll('.news-card') ?? []);
+  const newsDotsContainer = document.querySelector('.news-dots');
+  if (!newsCarousel || !newsDotsContainer) return;
+  newsDotsContainer.replaceChildren();
+  if (!newsCards.length) return;
+
+  let currentIndex = Math.max(0, newsCards.findIndex(card => card.classList.contains('active')));
+  const dots = newsCards.map((card, index) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'carousel-dot';
+    dot.setAttribute('aria-label', card.querySelector('.news-headline').textContent.trim());
+    dot.addEventListener('click', () => {
+      showSlide(index);
+      rotation?.reset();
+    });
+    return dot;
+  });
+  newsDotsContainer.append(...dots);
+
+  function showSlide(index) {
+    currentIndex = index;
+    newsCards.forEach((card, position) => {
+      const active = position === index;
+      card.classList.toggle('active', active);
+      card.inert = !active;
+      dots[position].classList.toggle('active', active);
+      dots[position].setAttribute('aria-current', String(active));
+    });
+  }
+
+  showSlide(currentIndex);
+  const rotation = newsCards.length > 1 ? rotateWhenVisible(newsCarousel, () => {
+    if (!newsCarousel.parentElement.contains(document.activeElement)) {
+      showSlide((currentIndex + 1) % newsCards.length);
+    }
+  }, 6000) : null;
+  stopNewsRotation = rotation?.stop;
 }
 
 function initCarousels() {
@@ -631,46 +698,7 @@ function initCarousels() {
     }, 5000); // 5 seconds per slide
   }
 
-  // News Carousel Setup
-  const newsCarousel = document.querySelector('.news-carousel');
-  const newsCards = document.querySelectorAll('.news-carousel .news-card');
-  const newsDotsContainer = document.querySelector('.news-dots');
-  
-  if (newsCarousel && newsCards.length > 0 && newsDotsContainer) {
-    let currentNewsIndex = 0;
-    
-    // Create dots
-    newsCards.forEach((card, index) => {
-      const dot = document.createElement('div');
-      dot.className = 'carousel-dot';
-      if (index === 0) dot.classList.add('active');
-      dot.addEventListener('click', () => {
-        goToNewsSlide(index);
-        // Reset interval on manual click
-        resetNewsRotation();
-      });
-      newsDotsContainer.appendChild(dot);
-    });
-
-    const dots = document.querySelectorAll('.news-dots .carousel-dot');
-
-    function goToNewsSlide(index) {
-      newsCards[currentNewsIndex].classList.remove('active');
-      dots[currentNewsIndex].classList.remove('active');
-      
-      currentNewsIndex = index;
-      
-      newsCards[currentNewsIndex].classList.add('active');
-      dots[currentNewsIndex].classList.add('active');
-    }
-
-    function nextNewsSlide() {
-      const nextIndex = (currentNewsIndex + 1) % newsCards.length;
-      goToNewsSlide(nextIndex);
-    }
-
-    const resetNewsRotation = rotateWhenVisible(newsCarousel, nextNewsSlide, 6000);
-  }
+  initNewsCarousel();
 
   // Lab Gallery Carousels (Lab Photos, Shenanigans, Life Outside)
   const galleryCarousels = document.querySelectorAll('.carousel-container');
