@@ -129,12 +129,23 @@ function renderAnnouncements() {
 function initMobileMenu() {
   const toggleBtn = document.getElementById('mobile-toggle');
   const mobileNav = document.getElementById('main-nav');
+  if (!toggleBtn || !mobileNav) return;
 
-  if (toggleBtn && mobileNav) {
-    toggleBtn.addEventListener('click', () => {
-      toggleBtn.setAttribute('aria-expanded', mobileNav.classList.toggle('open'));
-    });
+  const viewport = window.visualViewport;
+  function fitOpenMenu() {
+    if (!mobileNav.classList.contains('open')) return;
+    const viewportBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+    const available = Math.max(0, Math.floor(viewportBottom - mobileNav.getBoundingClientRect().top));
+    mobileNav.style.setProperty('--mobile-nav-available-height', available + 'px');
   }
+
+  toggleBtn.addEventListener('click', () => {
+    toggleBtn.setAttribute('aria-expanded', mobileNav.classList.toggle('open'));
+    fitOpenMenu();
+  });
+  window.addEventListener('resize', fitOpenMenu);
+  window.addEventListener('scroll', fitOpenMenu, { passive: true });
+  viewport?.addEventListener('resize', fitOpenMenu);
 }
 
 /* =========================================================================
