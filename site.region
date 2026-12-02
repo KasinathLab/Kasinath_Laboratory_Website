@@ -61,6 +61,7 @@
     <div class="header-actions">
       <nav class="nav-tabs" id="main-nav">
         <button class="nav-tab active" data-target="home" id="tab-btn-home">Home</button>
+        <button class="nav-tab" data-target="announcements" id="tab-btn-announcements">Announcements</button>
         <button class="nav-tab" data-target="research" id="tab-btn-research">Research</button>
         <button class="nav-tab" data-target="structures" id="tab-btn-structures">Structures</button>
         <button class="nav-tab" data-target="publications" id="tab-btn-publications">Publications</button>
@@ -126,7 +127,14 @@
             <h2 class="section-title">Latest Announcements</h2>
             
             <div class="news-carousel">
-              <div class="glass-card news-card active" id="news-mecp2-preprint">
+              <div class="glass-card news-card active" id="news-uconn-health-seminar">
+                <img src="/assets/piku_news_logo.webp" alt="" class="news-img">
+                <div class="news-date">December 2, 2026</div>
+                <div class="news-headline">Student-invited seminar at UConn Health</div>
+                <div class="news-excerpt">Vignesh gave a seminar at UConn Health as a student-invited speaker on DNMT1, PRC2, and AI-guided drug discovery.</div>
+              </div>
+
+              <div class="glass-card news-card" id="news-mecp2-preprint">
                 <img src="/assets/piku_news_logo.webp" alt="" class="news-img">
                 <div class="news-date">September 2026</div>
                 <div class="news-headline">New preprint on MeCP2 and Rett syndrome</div>
@@ -177,6 +185,7 @@
             </div>
             <!-- Dots for news carousel -->
             <div class="carousel-dots news-dots"></div>
+            <a href="#announcements" class="btn btn-secondary announcements-link">View all announcements</a>
           </div>
         </div>
       </div>
@@ -216,6 +225,11 @@
           </p>
         </div>
       </div>
+    </section>
+
+    <section class="tab-section" id="announcements" aria-labelledby="announcements-title">
+      <h2 class="section-title" id="announcements-title" tabindex="-1">Announcements</h2>
+      <ul class="announcement-list"></ul>
     </section>
 
     <!-- ==========================================
