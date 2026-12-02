@@ -649,6 +649,8 @@ function initNewsCarousel() {
   const newsCards = Array.from(newsCarousel?.querySelectorAll('.news-card') ?? []);
   const newsDotsContainer = document.querySelector('.news-dots');
   if (!newsCarousel || !newsDotsContainer) return;
+  const slideStatus = document.querySelector('.news-carousel-status');
+  if (slideStatus) slideStatus.textContent = '';
   const arrows = newsCarousel.querySelectorAll('.carousel-control');
   arrows.forEach(arrow => {
     arrow.hidden = newsCards.length < 2;
@@ -688,7 +690,14 @@ function initNewsCarousel() {
   stopNewsRotation = rotation?.stop;
 
   function selectSlide(index) {
-    showSlide((index + newsCards.length) % newsCards.length);
+    const nextIndex = (index + newsCards.length) % newsCards.length;
+    if (nextIndex !== currentIndex) {
+      showSlide(nextIndex);
+      if (slideStatus) {
+        const title = dots[nextIndex].getAttribute('aria-label');
+        slideStatus.textContent = `${nextIndex + 1} of ${newsCards.length}. ${title}`;
+      }
+    }
     rotation?.reset();
   }
 
