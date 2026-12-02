@@ -147,61 +147,133 @@ function initCanvasBackground() {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const points = Array.from({ length: 45 }, (_, index) => ({
+  const root = document.documentElement;
+  const structures = document.getElementById('structures');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const points = Array.from({ length: 45 }, () => ({
     x: Math.random(),
     y: Math.random(),
-    radius: Math.random() * 3 + 1.5,
-    useFirstColor: index % 2 === 0
+    velocityX: (Math.random() - 0.5) * 13.5,
+    velocityY: (Math.random() - 0.5) * 13.5,
+    radius: Math.random() * 3 + 1.5
   }));
-  let drawFrame = null;
+  const connectionDistance = 140;
+  const maxCanvasPixels = 1_000_000;
+  let width;
+  let height;
+  let count;
+  let frameInterval;
+  let lastFrame;
+  let timer;
+  let refreshFrame = null;
 
-  function drawBackground() {
-    drawFrame = null;
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
+  function resizeCanvas() {
+    width = Math.max(1, window.innerWidth);
+    height = Math.max(1, window.innerHeight);
+    count = width <= 768 ? 24 : points.length;
+    frameInterval = 1000 / (width <= 768 ? 12 : 15);
 
-    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    // Keep a fixed pixel budget even on high-resolution displays.
+    const scale = Math.min(1, Math.sqrt(maxCanvasPixels / (width * height)));
+    const pixelWidth = Math.max(1, Math.floor(width * scale));
+    const pixelHeight = Math.max(1, Math.floor(height * scale));
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+    ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+  }
+
+  function drawBackground(elapsedSeconds) {
+    ctx.clearRect(0, 0, width, height);
+    const dark = root.dataset.theme === 'dark';
     const firstColor = dark ? 'rgba(212, 175, 55, 0.55)' : 'rgba(138, 109, 59, 0.4)';
     const secondColor = dark ? 'rgba(255, 242, 178, 0.4)' : 'rgba(15, 23, 42, 0.35)';
     const lineColor = dark ? '212, 175, 55' : '138, 109, 59';
-    const count = width <= 768 ? 24 : points.length;
-    const connectionDistance = 140;
+
+    for (let i = 0; i < count; i++) {
+      const point = points[i];
+      point.x += point.velocityX * elapsedSeconds / width;
+      point.y += point.velocityY * elapsedSeconds / height;
+      if (point.x < 0 || point.x > 1) {
+        point.x = Math.min(1, Math.max(0, point.x));
+        point.velocityX *= -1;
+      }
+      if (point.y < 0 || point.y > 1) {
+        point.y = Math.min(1, Math.max(0, point.y));
+        point.velocityY *= -1;
+      }
+      point.screenX = point.x * width;
+      point.screenY = point.y * height;
+    }
 
     ctx.lineWidth = 0.8;
     for (let i = 0; i < count; i++) {
       const point = points[i];
-      const x = point.x * width;
-      const y = point.y * height;
       for (let j = i + 1; j < count; j++) {
-        const otherX = points[j].x * width;
-        const otherY = points[j].y * height;
-        const distance = Math.hypot(x - otherX, y - otherY);
-        if (distance >= connectionDistance) continue;
+        const other = points[j];
+        const dx = point.screenX - other.screenX;
+        const dy = point.screenY - other.screenY;
+        const distanceSquared = dx * dx + dy * dy;
+        if (distanceSquared >= connectionDistance * connectionDistance) continue;
+        const opacity = (1 - Math.sqrt(distanceSquared) / connectionDistance) * 0.12;
         ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(otherX, otherY);
-        ctx.strokeStyle = 'rgba(' + lineColor + ', ' + ((1 - distance / connectionDistance) * 0.12) + ')';
+        ctx.moveTo(point.screenX, point.screenY);
+        ctx.lineTo(other.screenX, other.screenY);
+        ctx.strokeStyle = 'rgba(' + lineColor + ', ' + opacity + ')';
         ctx.stroke();
       }
+    }
 
+    for (let offset = 0; offset < 2; offset++) {
       ctx.beginPath();
-      ctx.arc(x, y, point.radius, 0, Math.PI * 2);
-      ctx.fillStyle = point.useFirstColor ? firstColor : secondColor;
+      for (let i = offset; i < count; i += 2) {
+        const point = points[i];
+        ctx.moveTo(point.screenX + point.radius, point.screenY);
+        ctx.arc(point.screenX, point.screenY, point.radius, 0, Math.PI * 2);
+      }
+      ctx.fillStyle = offset === 0 ? firstColor : secondColor;
       ctx.fill();
     }
   }
 
-  function scheduleDraw() {
-    if (drawFrame === null) drawFrame = requestAnimationFrame(drawBackground);
+  function canAnimate() {
+    return !document.hidden && !reducedMotion.matches && !structures?.classList.contains('active');
   }
-  window.addEventListener('resize', scheduleDraw);
-  new MutationObserver(scheduleDraw).observe(document.documentElement, {
+
+  function animate() {
+    if (!canAnimate()) return;
+    const now = performance.now();
+    drawBackground(Math.min(now - lastFrame, 2 * frameInterval) / 1000);
+    lastFrame = now;
+    timer = setTimeout(animate, frameInterval);
+  }
+
+  function refreshBackground() {
+    clearTimeout(timer);
+    if (refreshFrame !== null) cancelAnimationFrame(refreshFrame);
+    refreshFrame = null;
+    if (document.hidden) return;
+
+    refreshFrame = requestAnimationFrame(() => {
+      refreshFrame = null;
+      resizeCanvas();
+      drawBackground(0);
+      if (canAnimate()) {
+        lastFrame = performance.now();
+        timer = setTimeout(animate, frameInterval);
+      }
+    });
+  }
+
+  window.addEventListener('resize', refreshBackground);
+  document.addEventListener('visibilitychange', refreshBackground);
+  reducedMotion.addEventListener('change', refreshBackground);
+  const observer = new MutationObserver(refreshBackground);
+  observer.observe(root, {
     attributes: true,
     attributeFilter: ['data-theme']
   });
-  scheduleDraw();
+  if (structures) observer.observe(structures, { attributes: true, attributeFilter: ['class'] });
+  refreshBackground();
 }
 
 /* =========================================================================
