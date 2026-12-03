@@ -4,13 +4,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
 
-  <!-- Apply saved theme before paint to avoid a flash of the wrong theme -->
+  <!-- Resolve the visitor's theme before the first paint. -->
   <script>
     (function () {
+      var theme;
       try {
-        var t = localStorage.getItem('kaslab-theme');
-        if (t) document.documentElement.setAttribute('data-theme', t);
+        theme = localStorage.getItem('kaslab-theme');
       } catch (e) {}
+      if (theme !== 'light' && theme !== 'dark') {
+        theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
 
@@ -33,7 +37,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap">
 
   <!-- CSS Stylesheets -->
-  <link rel="stylesheet" href="assets/index.css?v=20261202-2">
+  <link rel="stylesheet" href="assets/index.css?v=20261202-3">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
@@ -1438,7 +1442,7 @@ At the Kasinath Lab, Ved conducted research benchmarking Large Language Models f
   </div>
 
   <!-- JavaScript Files -->
-  <script src="assets/index.js?v=20261202-1"></script>
+  <script src="assets/index.js?v=20261202-3"></script>
 
 
 
