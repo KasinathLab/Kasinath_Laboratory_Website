@@ -888,25 +888,37 @@ function init3DTilt() {
 
 /* =========================================================================
    Light / Dark Theme Toggle
-   Default theme is light. Toggling sets data-theme="dark" on <html> and saves
-   the choice. The canvas background follows automatically (see themePalette).
+   Follow the system until the visitor chooses a theme.
    ========================================================================= */
 function initThemeToggle() {
   const btn = document.getElementById('theme-toggle');
   if (!btn) return;
 
-  const syncIcon = () => {
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const root = document.documentElement;
+  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+  let manualTheme;
+  try {
+    manualTheme = localStorage.getItem('kaslab-theme');
+  } catch (e) {}
+  if (manualTheme !== 'light' && manualTheme !== 'dark') manualTheme = null;
+
+  function applyTheme() {
+    const theme = manualTheme ?? (systemTheme.matches ? 'dark' : 'light');
+    if (root.dataset.theme !== theme) root.dataset.theme = theme;
+    const isDark = theme === 'dark';
     btn.innerHTML = isDark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
     btn.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
-  };
-  syncIcon();
+  }
+
+  applyTheme();
+  systemTheme.addEventListener('change', () => {
+    if (manualTheme === null) applyTheme();
+  });
 
   btn.addEventListener('click', () => {
-    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
-    try { localStorage.setItem('kaslab-theme', next); } catch (e) {}
-    syncIcon();
+    manualTheme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('kaslab-theme', manualTheme); } catch (e) {}
+    applyTheme();
   });
 }
 
